@@ -1,0 +1,180 @@
+AI STUDY ASSISTANT - COMPLETE EXPLANATION
+=========================================
+
+
+1. WHAT IS THIS PROJECT?
+------------------------
+A small web app where you type something and an AI answers. It has four modes:
+
+  Chat            Ask anything. It remembers the earlier messages.
+  Explain Simply  Explains a topic for a beginner. It also remembers.
+  Summarize       Paste long text, get short bullet points.
+  Translate       Paste text, get it in the language you pick.
+
+
+2. WHAT IS AN LLM?
+------------------
+LLM means Large Language Model. It is a program trained on a very large amount
+of text. It writes an answer by predicting the next small piece of text (a
+"token") again and again.
+
+We do NOT train a model here, and the model does NOT run on your computer.
+We send a request over the internet to a provider (Groq or Hugging Face). The
+provider runs the model and sends the answer back. Pick the provider in the
+sidebar.
+
+
+3. TOOLS USED
+-------------
+  Python         The programming language.
+  Streamlit      Turns a Python script into a web page.
+  Groq           A service that runs the model. It has a free tier with limits.
+  Hugging Face   Another such service. Calls need credits on your account.
+  gpt-oss-120b   The default model: an open-weight model released by OpenAI,
+                 available from both providers. gpt-oss-20b is a smaller, lighter choice.
+  python-dotenv  Reads your secret API keys from a file called .env.
+
+
+4. FILES IN THIS FOLDER
+-----------------------
+  app.py            The whole application.
+  requirements.txt  The Python libraries the app needs.
+  .env.example      A sample of the .env file.
+  .streamlit/config.toml
+                    Lets only your own computer open the app.
+  .gitignore        Stops secret and temporary files from going into Git.
+  explain.txt       This file.
+  .venv/            A private Python environment holding the libraries.
+                    (Files starting with a dot are hidden in Finder.)
+
+
+5. HOW TO RUN IT
+----------------
+Step 1: Get a free API key from https://console.groq.com/keys
+        (sign up, click "Create API Key", copy it).
+        Or use a Hugging Face token from https://huggingface.co/settings/tokens
+        (the account needs inference credits).
+
+Step 2: Open the Terminal and go to the project folder:
+
+          cd ~/LLM_Application
+
+Step 3: Save your key in a .env file:
+
+          open -e .env
+
+        Add a line such as GROQ_API_KEY=your_key or HF_TOKEN=your_token.
+        (If there is no .env file yet, first run: cp .env.example .env)
+        (You can skip this step and type the key in the app's sidebar.)
+
+Step 4: Start the app:
+
+          .venv/bin/streamlit run app.py
+
+        Your browser opens at http://localhost:8501
+        If another app already uses that port, Streamlit picks the next one.
+        Open the address that the Terminal shows.
+        To stop the app, press Ctrl + C in the Terminal.
+
+If you move the project to another computer, create the environment again first:
+
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+
+
+6. HOW IT WORKS
+---------------
+
+   You type a message
+          |
+          v
+   app.py builds a list of messages  (instruction + history + your text)
+          |
+          v
+   Sent to the provider with your API key
+          |
+          v
+   The model writes the answer, piece by piece
+          |
+          v
+   The answer appears on the screen as it arrives
+
+
+7. THE CODE, PART BY PART
+-------------------------
+a) Imports and load_dotenv()
+   Load the libraries and read the key from .env.
+
+b) MODELS, LANGUAGES, MODES
+   The choices shown in the sidebar. MODES is the most interesting part:
+   all four modes use the SAME model. Only the instruction is different.
+
+c) build_messages()
+   The model has no memory of its own. Every time, we must send everything it
+   should know, as a list of messages with three kinds of "role":
+
+     system     the instruction (how to behave)
+     user       what you typed
+     assistant  what the AI answered before
+
+   Chat and Explain Simply include the history. Summarize and Translate send
+   only your newest text, so old text does not get mixed in.
+
+d) stream_reply()
+   Calls the provider with stream=True, so the answer arrives in small pieces instead
+   of all at once. "yield" hands each piece to the screen immediately.
+
+e) Sidebar
+   Provider, API key box, mode, model, temperature and the clear button.
+
+f) st.session_state
+   Streamlit runs the whole script again after every click. Normal variables
+   are lost each time, so the chat history is kept in session_state.
+   Each mode has its own history. Closing the browser tab erases it.
+
+g) Chat area
+   Shows old messages, takes your new one, prints the answer, and shows a clear
+   error message if something goes wrong. A message is saved to history only if
+   the answer succeeded.
+
+
+8. IMPORTANT WORDS
+------------------
+  Prompt         The text you give the model.
+  System prompt  The hidden instruction that sets the model's behaviour.
+  Token          A small piece of text, often part of a word.
+  Temperature    Low = focused and predictable. High = more varied, creative.
+  API            A way for one program to talk to another.
+  API key        Your secret password for the API.
+  Streaming      Receiving the answer bit by bit.
+
+
+9. COMMON PROBLEMS
+------------------
+  "rejected the API key"        Copy the key again, with no extra spaces.
+  "Rate limit reached"          The free tier has limits. Wait and retry.
+  "no credits left" (error 402) Hugging Face needs credits. Add them, or
+                                use Groq instead.
+  "request failed: ..."         Check your internet connection.
+  "model ... not found" or
+  "decommissioned"              Groq changes its models over time. See
+                                https://console.groq.com/docs/models and
+                                update the MODELS list in app.py.
+  "streamlit: command not found"
+                                Use .venv/bin/streamlit, as in step 4.
+
+
+10. SAFETY
+----------
+  - Never share your API key or upload the .env file.
+  - What you type is sent to the provider, so do not paste passwords or private data.
+  - AI can give wrong answers. Check important facts.
+
+
+11. IDEAS TO IMPROVE IT
+-----------------------
+  - Add a "Quiz Me" mode: add one more entry to MODES. No other change needed.
+  - Let the user upload a text or PDF file and ask questions about it.
+  - Add a button to download the conversation.
+  - Put it online with Streamlit Community Cloud (store the key in its
+    "Secrets" settings, never in the code).
